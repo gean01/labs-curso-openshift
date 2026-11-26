@@ -77,7 +77,7 @@ spec: # Especificação do objeto, com os campos que definem o comportamento do 
                 name: lab-pg-configmap # Veja 02-configmap.yaml: max_connections, shared_buffers, effective_cache_size
           resources:
             requests:
-              cpu: 250m # 250 milicores (1/4 de CPU) reservados; o nó precisa ter isso livre
+              cpu: 251m # 250 milicores (1/4 de CPU) reservados; o nó precisa ter isso livre
               memory: 512Mi # memória garantida; o OCP usa este valor para escolher o nó onde o pod vai rodar
             limits:
               cpu: 500m # teto de CPU; acima disso o container é limitado, não morto
