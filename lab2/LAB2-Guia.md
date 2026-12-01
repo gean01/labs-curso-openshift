@@ -42,15 +42,7 @@ oc login --token=sha256~<SEU_TOKEN> --server=<ENDERECO_DO_SEU_CLUSTER>
 
 - Cole o comando copiado no seu terminal
 
-4. Confirme se o login deu certo e qual o projeto que está selecionado:
 
-```bash
-oc project
-```
-
-Saída esperada: `Using project "<LOGIN>-dev" on server "https://api.<dominio>.openshiftapps.com:6443".`
-
-Anote o nome do seu projeto padrão (em geral `<usuario>-dev`). Nos comandos abaixo, use esse nome quando aparecer `<seu-projeto>-dev`.
 
 
 ## Parte 1 — S2I, Deployment, ReplicaSet, Service e Route (~40 min)
@@ -66,41 +58,41 @@ Ver logs do build
 ```bash
 oc logs -f bc/lab2-node
 ```
+∂
 
-
-(Interrompa o log com Ctrl+C quando o build terminar com sucesso.)
-
-Ver o endereço no registry interno:
+Ver o endereço EXTERNO da imagem no registry:
 ```bash
 oc get is lab2-node
-oc describe is lab2-node
-oc get istag lab2-node:latest -o jsonpath='{.image.dockerImageReference}{"\n"}'
+```
+esse é o endereço externo da imagem gerada neste lab.
+
+Ver o endereço INTERNO da imagem no registry:
+```bash
+oc get istag lab2-node:latest'
 ```
 
-O valor começa com `image-registry.openshift-image-registry.svc:5000/<projeto>/lab2-node@sha256:...` — esse é o endereço interno da imagem gerada neste lab.
+esse é o endereço interno da imagem gerada neste lab.
 
-<mark>**Q1 (fácil):** Qual o endereço da imagem `lab2-node` no registry interno do cluster (cole a saída do `oc get istag`)?</mark>
+<mark>**Q1:** Qual o endereço INTERNO da imagem `lab2-node` no registry do cluster (saída do `oc get istag ...`)?</mark>
 
-Aplique Deployment, Service e Route:
+Crie Deployment, Service, Route e acompanhe a criação
 
 ```bash
-oc apply -f 01-deployment.yaml
-oc apply -f 02-service.yaml
-oc apply -f 03-route.yaml
+oc apply -f 01-deployment.yaml -f 02-service.yaml -f 03-route.yaml
 oc get pods -l app=lab2-node -w
 ```
 
-(Interrompa o comando watch com Ctrl+C quando os dois Pods estiverem Running/Ready.)
+(Interrompa o comando com Ctrl+C quando os dois Pods estiverem Ready.)
 
-Compare Deployment, ReplicaSet e Pods. O nome do Pod segue o padrão `<deployment>-<hash-do-rs>-<id-aleatório>`:
+Compare os nomes do Deployment, ReplicaSet e Pods. O nome do Pod segue o padrão `<deployment>-<hash-do-rs>-<id-aleatório>`:
 
 ```bash
 oc get deploy,rs,pods -l app=lab2-node
 ```
 
-Anote o nome de um Pod e o nome do ReplicaSet. O segmento do meio do Pod é o hash do ReplicaSet. O Deployment cria o ReplicaSet; o ReplicaSet cria os Pods.
+Repare o nome de um Pod e o nome do ReplicaSet. O segmento do meio do Pod é o hash do ReplicaSet. O Deployment cria o ReplicaSet; o ReplicaSet cria os Pods.
 
-<mark>**Q2 (fácil):** Copie o nome de um Pod e o nome do ReplicaSet. Qual trecho do nome do Pod coincide com o ReplicaSet?</mark>
+<mark>**Q2:** Copie o nome de um Pod e o nome do ReplicaSet. Qual trecho do nome do Pod coincide com o ReplicaSet?</mark>
 
 Self-healing — apague um Pod e observe o ReplicaSet recriar:
 
@@ -138,8 +130,23 @@ curl -sS https://$HOST/health
 ```
 
 
-x
-## Encerramento e limpeza (opcional)
+Acesse pelo seu navegador o valor que está em $HOST
+```bash
+echo $HOST
+```
+
+Deve aparecer algo como 
+
+```bash
+lab2 node
+Aplicação do Lab 2 (S2I / Deployment / StatefulSet)
+
+pod lab2-node-8888d59bd-ghpmb
+```
+
+
+
+## Encerramento e limpeza (OPCIONAL)
 
 ```bash
 oc project <seu-projeto>-dev
