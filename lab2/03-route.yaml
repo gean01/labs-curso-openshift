@@ -21,8 +21,7 @@ spec: # campos que definem o comportamento da Route
     kind: Service # o destino é um Service, não um Pod
     name: lab2-node-svc # tem de ser idêntico a metadata.name de 02-service.yaml
   port:
-    targetPort: http # ports[].name do Service, não o número 8080; o Service traduz para o container
+    targetPort: http # porta definida no Service
   tls: # HTTPS na borda do cluster
     termination: edge # o router decifra o TLS e fala HTTP com o Service (o Pod não tem certificado)
     insecureEdgeTerminationPolicy: Redirect # quem chegar em HTTP é redirecionado para HTTPS
-  wildcardPolicy: None # este hostname não aceita subdomínio curinga (*.lab2-node-route...)

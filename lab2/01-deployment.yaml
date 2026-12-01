@@ -41,10 +41,6 @@ spec: # campos que definem o comportamento do Deployment
         app: lab2-node # selector de lab2-node-svc em 02-service.yaml
         app.kubernetes.io/part-of: node-lab # agrupamento na Visão do Desenvolvedor; não entra no selector
     spec: # comportamento dos Pods
-      securityContext: # vale para todos os containers deste Pod
-        runAsNonRoot: true # o Sandbox (SCC restricted-v2) recusa container que rode como root
-        seccompProfile: # perfil de syscall; RuntimeDefault é o exigido pelo SCC restrito
-          type: RuntimeDefault
       containers: # lista de containers do Pod; aqui só um
         - name: node # nome do container dentro do Pod
           # Imagem gerada pelo S2I neste projeto (ImageStream lab2-node).
@@ -54,19 +50,11 @@ spec: # campos que definem o comportamento do Deployment
           imagePullPolicy: Always # puxa de novo a tag :latest a cada criação de Pod
           ports:
             - name: http # apelido da porta; Service e Route usam targetPort: http, sem repetir 8080
-              containerPort: 8080 # porta em que o Express escuta (server.js lê process.env.PORT)
+              containerPort: 8080 # porta em que o nodejs escuta (server.js lê process.env.PORT)
               protocol: TCP
           env: # variáveis só deste container
             - name: PORT # lida por server.js: Number(process.env.PORT || 8080)
               value: "8080" # tem de ser a mesma porta de containerPort e de ports[].port do Service
-          securityContext: # restrições deste container, além das do Pod
-            runAsNonRoot: true # repetido no container; o admission do Sandbox confere aqui também
-            allowPrivilegeEscalation: false # o processo não pode ganhar privilégio depois de subir
-            capabilities: # remove todas as capabilities do Linux; a app HTTP não precisa de nenhuma
-              drop:
-                - ALL
-            seccompProfile:
-              type: RuntimeDefault # mesmo perfil do Pod; exigido pelo SCC restricted-v2
           resources:
             requests: # o scheduler só coloca o Pod num nó que tenha isto livre
               cpu: 100m # 100 milicores (1/10 de CPU) reservados

@@ -122,7 +122,9 @@ Teste interno e pela Route (HTTPS edge):
 
 ```bash
 oc exec deploy/lab2-node -- node -e "require('http').get('http://lab2-node-svc:8080/health', r => { let b=''; r.on('data', c => b += c); r.on('end', () => console.log(r.statusCode, b)); })"
+
 oc get route lab2-node-route -o jsonpath='{.spec.host}{"\n"}'
+
 curl -sS https://HOST_DO_COMANDO_ANTERIOR/
 ```
 
