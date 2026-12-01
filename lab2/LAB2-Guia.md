@@ -67,26 +67,20 @@ oc delete pvc -l app=lab-pg --ignore-not-found
 
 ## Parte 1 — S2I, Deployment, ReplicaSet, Service e Route (~40 min)
 
-A aplicação está em `lab2/app` (Express simples, sem banco). O S2I gera uma imagem no ImageStream `lab2-node`. Em seguida o Deployment referencia `lab2-node:latest`.
+A aplicação está em `lab2/app` (Express simples, sem banco). O arquivo `00-build.yaml` declara o ImageStream `lab2-node` e o BuildConfig que faz o S2I. O cluster clona o repositório público (`contextDir: lab2/app`) e grava a imagem em `lab2-node:latest`. O `lookupPolicy.local: true` desse ImageStream faz o nome curto `lab2-node:latest` resolver no Deployment. Em seguida o Deployment referencia `lab2-node:latest`.
 
-Caminho preferencial (código já no GitHub):
+Os comandos assumem que o terminal está em `labs-curso-openshift/lab2`:
 
 ```bash
-oc new-build nodejs~https://github.com/gean01/labs-curso-openshift.git --context-dir=lab2/app --name=lab2-node -l app=lab2-node,app.kubernetes.io/part-of=node-lab
+oc apply -f 00-build.yaml
 oc logs -f bc/lab2-node
 ```
 
-Alternativa sem push (build binário a partir da pasta local). Os comandos assumem que o terminal está em `labs-curso-openshift/lab2`:
+(Interrompa o log com Ctrl+C quando o build terminar com sucesso.)
+
+Inspecione o endereço no registry interno:
 
 ```bash
-oc new-build nodejs --name=lab2-node --binary=true -l app=lab2-node,app.kubernetes.io/part-of=node-lab
-oc start-build lab2-node --from-dir=app --follow
-```
-
-Habilite a resolução local do ImageStream e inspecione o endereço no registry interno:
-
-```bash
-oc set image-lookup lab2-node
 oc get is lab2-node
 oc describe is lab2-node
 oc get istag lab2-node:latest -o jsonpath='{.image.dockerImageReference}{"\n"}'
@@ -154,6 +148,23 @@ curl -sS https://$HOST/health
 
 <mark>**Q5 (fácil):** Qual a diferença de papel entre o Service `lab2-node-svc` e a Route `lab2-node-route`?</mark>
 
+## Opcional — segunda aplicação a partir de outro Git
+
+Fora do relatório e fora do diagrama da arquitetura. O arquivo `04-deployment-git.yaml` sobe outra aplicação (`lab-node-git`), com código de https://github.com/gean01/hello-world-nodejs.git. O selector é `app=lab-node-git`: o Service `lab2-node-svc` não recebe esses Pods.
+
+```bash
+oc apply -f 04-deployment-git.yaml
+oc logs -f bc/lab-node-git
+oc get route lab-node-git-route
+```
+
+Para remover só essa aplicação extra:
+
+```bash
+oc delete all -l app=lab-node-git --ignore-not-found
+oc delete route,bc,is -l app=lab-node-git --ignore-not-found
+```
+
 ## Encerramento e limpeza (opcional)
 
 ```bash
@@ -169,5 +180,7 @@ Inclua Q1 a Q5 (amarelo), com trechos de saída dos comandos quando fizer sentid
 ## Arquivos do lab
 
 - `lab2/app/` — código Node.js (S2I)
-- `01-deployment.yaml` / `02-service.yaml` / `03-route.yaml` — Deployment `lab2-node`
-- `04-deployment-git.yaml` — material extra (fora do roteiro oficial)
+- `00-build.yaml` — ImageStream e BuildConfig `lab2-node`
+- `01-deployment.yaml` / `02-service.yaml` / `03-route.yaml` — Deployment, Service e Route `lab2-node`
+- `arquitetura-lab2.svg` — diagrama do roteiro oficial
+- `04-deployment-git.yaml` — opcional, fora do roteiro oficial

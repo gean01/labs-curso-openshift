@@ -19,8 +19,8 @@
 # ImageStream: registro de imagens dentro do projeto do aluno.
 # O BuildConfig grava aqui a tag lab-node-git:latest.
 # O Deployment não cita o Git; ele cita esta tag.
-# lookupPolicy.local: true faz o papel do "oc set image-lookup" do roteiro
-# oficial: o nome curto lab-node-git:latest resolve no registry interno.
+# lookupPolicy.local: true faz o nome curto lab-node-git:latest resolver
+# no registry interno. O roteiro oficial faz o mesmo em 00-build.yaml.
 # ---------------------------------------------------------------------------
 apiVersion: image.openshift.io/v1 # ImageStream é CRD do OpenShift (grupo image)
 kind: ImageStream # Define o tipo de objeto que será criado
@@ -51,7 +51,7 @@ metadata: # metadados do objeto
     app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor
 spec: # campos que definem o build
   source: # de onde vem o código
-    type: Git # clona um repositório; a outra opção do lab oficial é build binário (pasta local)
+    type: Git # clona um repositório público; o Deployment abaixo não cita esta URL
     git:
       # Repositório público. O package.json define "start": "node index.js".
       # O S2I roda npm install e depois npm start.

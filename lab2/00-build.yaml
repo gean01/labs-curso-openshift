@@ -1,0 +1,79 @@
+# ImageStream e BuildConfig da app Node.js do roteiro oficial.
+# O cluster clona o Git público e grava a imagem em lab2-node:latest.
+# O Deployment (01-deployment.yaml) não cita o Git: ele cita essa tag.
+#
+# Ordem dos documentos abaixo:
+#   ImageStream  guarda a tag lab2-node:latest neste projeto
+#   BuildConfig  clona lab2/app e grava a imagem nessa tag (S2I)
+#
+# O que amarra este arquivo ao Deployment:
+#   metadata.name lab2-node
+#     é a imagem "lab2-node:latest" de 01-deployment.yaml.
+#   lookupPolicy.local: true
+#     faz o nome curto resolver no registry interno deste projeto.
+#     Sem isso, o Pod precisaria do endereço image-registry.../<projeto>/lab2-node.
+#   labels app=lab2-node
+#     identificam o lab (oc get bc,is -l app=lab2-node). Não são o selector
+#     do Service: quem seleciona Pod é template.metadata.labels de 01.
+---
+# ---------------------------------------------------------------------------
+# ImageStream: registro de imagens dentro do projeto do aluno.
+# O BuildConfig grava aqui a tag lab2-node:latest.
+# lookupPolicy.local: true é o efeito de "oc set image-lookup lab2-node".
+# ---------------------------------------------------------------------------
+apiVersion: image.openshift.io/v1 # ImageStream é CRD do OpenShift (grupo image)
+kind: ImageStream # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab2-node # nome curto da imagem; o BuildConfig e o Deployment citam este nome
+  labels: # labels do objeto ImageStream
+    app: lab2-node # identifica o lab; útil em oc get is -l app=lab2-node
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor (caixa cinza em Workload -> Topology)
+spec: # comportamento do ImageStream
+  lookupPolicy: # como um Pod deste projeto resolve o nome da imagem
+    # Permite que o Deployment use o nome curto lab2-node:latest.
+    # Sem isso, a imagem precisaria do endereço completo do registry interno.
+    local: true
+---
+# ---------------------------------------------------------------------------
+# BuildConfig: constrói a imagem a partir do Git (estratégia Source, S2I).
+# spec.output.to.name (lab2-node:latest) é a tag do ImageStream acima.
+# O Deployment, em 01-deployment.yaml, espera essa mesma tag.
+# triggers ConfigChange dispara o build assim que este arquivo é aplicado.
+# Acompanhe com: oc logs -f bc/lab2-node
+# ---------------------------------------------------------------------------
+apiVersion: build.openshift.io/v1 # BuildConfig é CRD do OpenShift (grupo build)
+kind: BuildConfig # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab2-node # oc logs -f bc/lab2-node acompanha o build
+  labels: # labels do objeto BuildConfig
+    app: lab2-node # identifica o lab; útil em oc get bc -l app=lab2-node
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor
+spec: # campos que definem o build
+  source: # de onde vem o código
+    type: Git # o cluster clona o repositório; o aluno não envia a pasta local
+    git:
+      # Repositório público do lab. O package.json define "start": "node server.js".
+      # O S2I roda npm install e depois npm start.
+      uri: https://github.com/gean01/labs-curso-openshift.git
+      # Branch publicada. Se o código mudar de branch, esta linha muda junto.
+      ref: main
+    # Só a pasta da app entra na imagem. O restante do repositório fica de fora.
+    contextDir: lab2/app
+  strategy: # como a imagem é produzida
+    type: Source # Source-to-Image: injeta o código numa imagem construtora
+    sourceStrategy:
+      from: # imagem construtora (builder), não a imagem da aplicação
+        kind: ImageStreamTag
+        # Imagem construtora Node do cluster, não a imagem da aplicação.
+        # Se o Sandbox não tiver esta tag:
+        #   oc get istag -n openshift | grep nodejs
+        name: nodejs:20-ubi9 # tag do ImageStream "nodejs" no namespace openshift
+        namespace: openshift # builders oficiais ficam no projeto openshift, não no do aluno
+  output: # onde a imagem pronta é gravada
+    to:
+      kind: ImageStreamTag
+      # Mesmo nome do ImageStream. O Deployment referencia lab2-node:latest.
+      name: lab2-node:latest
+  triggers: # o que dispara um novo build
+    # ConfigChange dispara um build assim que este arquivo é aplicado.
+    - type: ConfigChange

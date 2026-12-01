@@ -2,8 +2,9 @@
 # e, se um Pod ou o ReplicaSet sumir, recria até voltar ao estado desejado.
 # Quem publica o tráfego é o Service (02-service.yaml) e a Route (03-route.yaml).
 #
-# Antes deste apply o aluno gera a imagem via S2I (BuildConfig/ImageStream
-# lab2-node) e habilita o nome curto: oc set image-lookup lab2-node
+# Antes deste apply o aluno aplica 00-build.yaml. Esse arquivo cria o
+# ImageStream e o BuildConfig lab2-node (S2I) e liga o nome curto
+# lab2-node:latest com lookupPolicy.local.
 #
 # O que amarra este arquivo aos outros:
 #   template.metadata.labels.app (lab2-node)
