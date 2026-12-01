@@ -58,7 +58,7 @@ Ver logs do build
 ```bash
 oc logs -f bc/lab2-node
 ```
-∂
+
 
 Ver o endereço EXTERNO da imagem no registry:
 ```bash
@@ -149,14 +149,19 @@ pod lab2-node-8888d59bd-ghpmb
 ## Encerramento e limpeza (OPCIONAL)
 
 ```bash
-oc project <seu-projeto>-dev
-oc delete all -l app=lab2-node --ignore-not-found
-oc delete route lab2-node-route bc/lab2-node is/lab2-node --ignore-not-found
+oc delete -f 00-build.yaml -f 01-deployment.yaml -f 02-service.yaml -f 03-route.yaml 
 ```
+
+Recriar tudo com um só comando
+```bash
+oc apply -f 00-build.yaml -f 01-deployment.yaml -f 02-service.yaml -f 03-route.yaml 
+```
+
+
 
 ## Lista das questões para o relatório
 
-Inclua Q1 a Q5 (amarelo), com trechos de saída dos comandos quando fizer sentido.
+Inclua Q1 a Q4 (amarelo), com trechos de saída dos comandos quando fizer sentido.
 
 ## Arquivos do lab
 
