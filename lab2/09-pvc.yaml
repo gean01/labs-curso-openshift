@@ -1,15 +1,24 @@
-# PVC compartilhado pelos dois containers do Pod multi-container (montado em /dados).
-# Apagar o Pod NÃO apaga este claim — os arquivos em /dados permanecem.
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: lab2-dados-pvc
-  labels:
-    app: hello-multi-container
-    app.kubernetes.io/part-of: node-lab
-spec:
+# PVC pedido antes do Pod de dois containers (pod-com-2-containers.yaml).
+# Os dois containers montam este claim em /dados. É um disco do cluster,
+# não um emptyDir: apagar o Pod não apaga o claim, e o arquivo gravado
+# em /dados/mensagem.txt continua depois do oc apply de novo.
+#
+# Não há Deployment nem StatefulSet dono deste volume. O Pod cita o claim
+# pelo nome (volumes[].persistentVolumeClaim.claimName: lab2-dados-pvc).
+# Apagar este PVC, sim, destrói os arquivos.
+#
+# Aplique no projeto padrão, antes do Pod:
+#   oc apply -f 09-pvc.yaml
+apiVersion: v1 # grupo core; PVC é definido em v1
+kind: PersistentVolumeClaim # pedido de volume; o cluster amarra um PV por baixo
+metadata: # metadados do objeto
+  name: lab2-dados-pvc # citado em claimName do Pod multi-container
+  labels: # labels do PVC em si
+    app: hello-multi-container # mesmo app do Pod; útil em oc get pvc -l app=hello-multi-container
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor
+spec: # o que se pede ao StorageClass default do cluster
   accessModes:
-    - ReadWriteOnce
+    - ReadWriteOnce # um nó por vez monta o volume; os dois containers estão no mesmo Pod, no mesmo nó
   resources:
     requests:
-      storage: 1Gi
+      storage: 1Gi # tamanho pedido; o lab só grava um arquivo de texto

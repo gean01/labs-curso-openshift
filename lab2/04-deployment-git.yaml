@@ -1,114 +1,125 @@
-# Este arquivo sobe o mesmo tipo de app do 01-deployment.yaml, com uma diferença:
-# o código Node não está escrito aqui. Ele vem do Git público
+# Material extra (fora do roteiro oficial do guia). Sobe o mesmo tipo de app
+# do 01-deployment.yaml, com uma diferença: o código Node não está em lab2/app.
+# Ele vem do Git público
 # https://github.com/gean01/hello-world-nodejs.git (branch main).
 #
-# Um Deployment não clona Git. A cadeia é:
-#   BuildConfig clona o repositório e produz uma imagem
-#   ImageStream guarda essa imagem no projeto
-#   o trigger copia a imagem nova para o Deployment
-#   o Service seleciona os Pods desse Deployment
-#   a Route publica o Service no Sandbox
+# Um Deployment não clona Git. A cadeia, na ordem dos documentos abaixo, é:
+#   ImageStream  guarda a tag lab-node-git:latest neste projeto
+#   BuildConfig  clona o repositório e grava a imagem nessa tag (S2I)
+#   Deployment   sobe o Pod a partir da tag; o trigger troca a imagem quando o build acaba
+#   Service      seleciona os Pods desse Deployment (app=lab-node-git)
+#   Route        publica o Service no router do Sandbox
 #
-# O label app=lab-node-git é outro. O Service de 02-service.yaml procura app=lab-node
-# e não recebe estes Pods.
+# O label app=lab-node-git é outro. O Service de 02-service.yaml procura
+# app=lab2-node e não recebe estes Pods. São duas aplicações no mesmo projeto.
 #
 # Ordem dos documentos abaixo: ImageStream, BuildConfig, Deployment, Service, Route.
 ---
+# ---------------------------------------------------------------------------
 # ImageStream: registro de imagens dentro do projeto do aluno.
 # O BuildConfig grava aqui a tag lab-node-git:latest.
 # O Deployment não cita o Git; ele cita esta tag.
-apiVersion: image.openshift.io/v1
-kind: ImageStream
-metadata:
-  name: lab-node-git
-  labels:
-    app: lab-node-git
+# lookupPolicy.local: true faz o papel do "oc set image-lookup" do roteiro
+# oficial: o nome curto lab-node-git:latest resolve no registry interno.
+# ---------------------------------------------------------------------------
+apiVersion: image.openshift.io/v1 # ImageStream é CRD do OpenShift (grupo image)
+kind: ImageStream # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab-node-git # nome curto da imagem; o BuildConfig e o Deployment citam este nome
+  labels: # labels do objeto ImageStream
+    app: lab-node-git # identifica esta variante; não é o app=lab2-node do 01
     # Mesmo grupo da Visão do Desenvolvedor dos arquivos 01, 02 e 03.
-    app.kubernetes.io/part-of: node-lab
-spec:
-  lookupPolicy:
+    app.kubernetes.io/part-of: node-lab # caixa cinza em Workload -> Topology
+spec: # comportamento do ImageStream
+  lookupPolicy: # como um Pod deste projeto resolve o nome da imagem
     # Permite que um Pod deste projeto use o nome curto lab-node-git:latest.
     # Sem isso, a imagem precisaria do endereço completo do registry interno.
     local: true
 ---
-# BuildConfig: constrói a imagem a partir do Git.
+# ---------------------------------------------------------------------------
+# BuildConfig: constrói a imagem a partir do Git (estratégia Source, S2I).
 # spec.output.to.name (lab-node-git:latest) é a tag do ImageStream acima.
 # O Deployment, mais abaixo, espera essa mesma tag.
-apiVersion: build.openshift.io/v1
-kind: BuildConfig
-metadata:
-  name: lab-node-git
-  labels:
+# triggers ConfigChange dispara o build assim que este arquivo é aplicado.
+# ---------------------------------------------------------------------------
+apiVersion: build.openshift.io/v1 # BuildConfig é CRD do OpenShift (grupo build)
+kind: BuildConfig # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab-node-git # oc logs -f bc/lab-node-git acompanha o build
+  labels: # labels do objeto BuildConfig
     app: lab-node-git
-    app.kubernetes.io/part-of: node-lab
-spec:
-  source:
-    type: Git
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor
+spec: # campos que definem o build
+  source: # de onde vem o código
+    type: Git # clona um repositório; a outra opção do lab oficial é build binário (pasta local)
     git:
       # Repositório público. O package.json define "start": "node index.js".
       # O S2I roda npm install e depois npm start.
       uri: https://github.com/gean01/hello-world-nodejs.git
       # Branch publicada. Se o código mudar de branch, esta linha muda junto.
       ref: main
-  strategy:
-    type: Source
+  strategy: # como a imagem é produzida
+    type: Source # Source-to-Image: injeta o código numa imagem construtora
     sourceStrategy:
-      from:
+      from: # imagem construtora (builder), não a imagem da aplicação
         kind: ImageStreamTag
         # Imagem construtora Node do cluster, não a imagem da aplicação.
         # Se o Sandbox não tiver esta tag:
         #   oc get istag -n openshift | grep nodejs
-        name: nodejs:20-ubi9
-        namespace: openshift
-  output:
+        name: nodejs:20-ubi9 # tag do ImageStream "nodejs" no namespace openshift
+        namespace: openshift # builders oficiais ficam no projeto openshift, não no do aluno
+  output: # onde a imagem pronta é gravada
     to:
       kind: ImageStreamTag
       # Mesmo nome do ImageStream e a tag que o trigger do Deployment observa.
       name: lab-node-git:latest
-  triggers:
+  triggers: # o que dispara um novo build
     # ConfigChange dispara um build assim que este arquivo é aplicado.
     - type: ConfigChange
 ---
+# ---------------------------------------------------------------------------
 # Deployment: sobe o Pod com a imagem que o BuildConfig acabou de produzir.
 # metadata.annotations liga este Pod à tag lab-node-git:latest.
 # template.metadata.labels.app (lab-node-git) é o valor que o Service abaixo procura.
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: lab-node-git
-  labels:
+# Não confundir com lab2-node de 01-deployment.yaml: outro nome, outro selector.
+# ---------------------------------------------------------------------------
+apiVersion: apps/v1 # Deployment pertence ao grupo apps, não ao core v1
+kind: Deployment # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab-node-git # prefixo dos Pods: lab-node-git-<hash-do-rs>-<id>
+  labels: # labels do OBJETO Deployment em si (o Service não seleciona por aqui)
     app: lab-node-git
-    app.kubernetes.io/part-of: node-lab
-  annotations:
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor
+  annotations: # o trigger de imagem mora aqui, não em spec
     # Quando a tag lab-node-git:latest mudar, o OpenShift grava a imagem nova
     # no campo image do container de nome "node", declarado mais abaixo.
     # O nome entre aspas tem de ser igual a containers[].name.
     image.openshift.io/triggers: '[{"from":{"kind":"ImageStreamTag","name":"lab-node-git:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"node\")].image","pause":"false"}]'
-spec:
+spec: # comportamento do Deployment
   # Uma réplica. O app do Git não devolve o nome do Pod, então duas cópias
-  # não acrescentam o que o primeiro Deployment já mostra.
+  # não acrescentam o que o primeiro Deployment (lab2-node, replicas: 2) já mostra.
   replicas: 1
-  selector:
+  selector: # seleciona os Pods gerenciados por este Deployment
     # Tem de ser igual a template.metadata.labels.
     # O Service deste arquivo usa o mesmo app=lab-node-git.
     matchLabels:
-      app: lab-node-git
-  template:
-    metadata:
-      labels:
-        app: lab-node-git
-        app.kubernetes.io/part-of: node-lab
-    spec:
-      securityContext:
-        runAsNonRoot: true
+      app: lab-node-git # se divergir do template, o apply falha
+  template: # modelo do Pod
+    metadata: # metadados aplicados a cada Pod
+      labels: # é isto que o Service deste arquivo procura
+        app: lab-node-git # igual ao matchLabels e ao selector do Service abaixo
+        app.kubernetes.io/part-of: node-lab # agrupamento; não entra no selector
+    spec: # comportamento dos Pods
+      securityContext: # vale para os containers deste Pod
+        runAsNonRoot: true # o SCC restricted-v2 do Sandbox recusa root
         seccompProfile:
-          type: RuntimeDefault
+          type: RuntimeDefault # perfil de syscall exigido pelo SCC restrito
       containers:
-        - name: node
+        - name: node # tem de ser o nome citado no fieldPath da annotation de trigger
           # Valor inicial. O trigger acima troca este texto pelo endereço
           # interno da tag lab-node-git:latest quando o build termina.
           image: lab-node-git:latest
-          imagePullPolicy: Always
+          imagePullPolicy: Always # a tag :latest pode mudar depois de cada build
           env:
             - name: PORT
               # index.js faz process.env.PORT || 3000.
@@ -117,84 +128,91 @@ spec:
               value: "8080"
           ports:
             # name "http" é o elo com o Service e com a Route deste arquivo.
-            - name: http
-              containerPort: 8080
+            - name: http # apelido; Service e Route citam targetPort: http
+              containerPort: 8080 # porta real do processo, alinhada a PORT
               protocol: TCP
-          securityContext:
+          securityContext: # restrições deste container
             runAsNonRoot: true
-            allowPrivilegeEscalation: false
+            allowPrivilegeEscalation: false # o processo não ganha privilégio depois de subir
             capabilities:
               drop:
-                - ALL
+                - ALL # remove todas as capabilities do Linux
             seccompProfile:
               type: RuntimeDefault
           resources:
-            requests:
-              cpu: 100m
+            requests: # reserva usada pelo scheduler
+              cpu: 100m # 100 milicores
               memory: 128Mi
-            limits:
+            limits: # teto; memória acima disto mata o container (OOMKilled)
               cpu: 500m
               memory: 512Mi
           readinessProbe:
-            # GET / devolve "Hello World". Não há rota /health neste repositório.
+            # GET / devolve "Hello World". Não há rota /health neste repositório
+            # (diferente de lab2/app/server.js, que tem /health).
             # port: http é ports[].name deste container.
             httpGet:
-              path: /
+              path: / # rota que existe no index.js do repositório Git
               port: http
-            initialDelaySeconds: 5
+            initialDelaySeconds: 5 # espera após o start antes da primeira tentativa
             timeoutSeconds: 2
-            periodSeconds: 10
+            periodSeconds: 10 # repete a cada 10s; enquanto falha, o Pod fica fora do Service
           livenessProbe:
+            # Se falha, o ReplicaSet reinicia o container. O Deployment continua com 1 réplica.
             httpGet:
               path: /
               port: http
-            initialDelaySeconds: 15
+            initialDelaySeconds: 15 # folga maior que a da readiness
             timeoutSeconds: 2
             periodSeconds: 15
 ---
+# ---------------------------------------------------------------------------
 # Service: nome estável para os Pods com app=lab-node-git.
 # metadata.name (lab-node-git-svc) é o valor de spec.to.name da Route abaixo.
-# Não é o lab-node-svc de 02-service.yaml.
-apiVersion: v1
-kind: Service
-metadata:
-  name: lab-node-git-svc
-  labels:
+# Não é o lab2-node-svc de 02-service.yaml: outro nome, outro selector.
+# ---------------------------------------------------------------------------
+apiVersion: v1 # grupo core
+kind: Service # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab-node-git-svc # DNS interno; citado em spec.to.name da Route deste arquivo
+  labels: # labels do objeto Service (não são o selector)
     app: lab-node-git
     app.kubernetes.io/part-of: node-lab
-spec:
-  type: ClusterIP
-  selector:
+spec: # comportamento do Service
+  type: ClusterIP # IP virtual só dentro do cluster; a Route é quem publica para fora
+  selector: # procura Pods com este label
     # Igual a template.metadata.labels.app do Deployment deste arquivo.
-    app: lab-node-git
+    app: lab-node-git # os Pods de 01-deployment.yaml (app=lab2-node) ficam de fora
   ports:
     # name "http" é spec.port.targetPort da Route.
     # targetPort "http" é ports[].name do container, que escuta em 8080
     # porque PORT=8080 foi definido no Deployment.
-    - name: http
-      port: 8080
-      targetPort: http
+    - name: http # apelido citado pela Route
+      port: 8080 # porta em que o Service escuta
+      targetPort: http # porta nomeada do container, não o número
       protocol: TCP
 ---
+# ---------------------------------------------------------------------------
 # Route: publica lab-node-git-svc no router do Sandbox.
 # spec.to.name é metadata.name do Service acima.
 # spec.port.targetPort "http" é ports[].name desse Service.
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  name: lab-node-git-route
-  labels:
+# Sem spec.host: o router preenche lab-node-git-route-<projeto>.apps.<cluster>.
+# ---------------------------------------------------------------------------
+apiVersion: route.openshift.io/v1 # Route é CRD do OpenShift
+kind: Route # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab-node-git-route # entra no hostname gerado pelo router
+  labels: # labels do objeto Route
     app: lab-node-git
     app.kubernetes.io/part-of: node-lab
-spec:
+spec: # comportamento da Route
   # Sem spec.host. O router preenche
   # lab-node-git-route-<projeto>.apps.<cluster>.
-  to:
+  to: # destino do hostname
     kind: Service
-    name: lab-node-git-svc
+    name: lab-node-git-svc # tem de ser idêntico a metadata.name do Service acima
   port:
-    targetPort: http
+    targetPort: http # ports[].name do Service
   tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect
-  wildcardPolicy: None
+    termination: edge # o router decifra o TLS e fala HTTP com o Service
+    insecureEdgeTerminationPolicy: Redirect # HTTP é redirecionado para HTTPS
+  wildcardPolicy: None # sem subdomínio curinga

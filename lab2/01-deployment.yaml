@@ -1,76 +1,93 @@
-# Deployment: mantém os Pods do app Node.js (imagem S2I lab2-node:latest).
-# Quem publica para fora é o Service (02) e a Route (03).
+# Deployment da app Node.js. Mantém o número de Pods pedido (aqui, 2)
+# e, se um Pod ou o ReplicaSet sumir, recria até voltar ao estado desejado.
+# Quem publica o tráfego é o Service (02-service.yaml) e a Route (03-route.yaml).
 #
-# Antes deste apply o aluno cria a imagem via S2I (BuildConfig/ImageStream lab2-node)
-# e habilita lookup local: oc set image-lookup lab2-node
+# Antes deste apply o aluno gera a imagem via S2I (BuildConfig/ImageStream
+# lab2-node) e habilita o nome curto: oc set image-lookup lab2-node
 #
-# Ligações:
-# - template.metadata.labels.app (lab2-node) = selector do Service
-# - ports[].name http = targetPort do Service e da Route
-# - O ReplicaSet criado por este Deployment entra no nome do Pod:
+# O que amarra este arquivo aos outros:
+#   template.metadata.labels.app (lab2-node)
+#     tem de ser igual a spec.selector.matchLabels deste Deployment
+#     e igual ao spec.selector de 02-service.yaml.
+#     Se o label do template divergir do matchLabels, o apply falha.
+#     Se divergir do selector do Service, o Service fica sem endpoints.
+#   ports[].name http
+#     é o targetPort do Service (02) e da Route (03). O número 8080
+#     fica definido aqui; Service e Route citam o apelido "http".
+#
+# O Deployment não cria Pod direto. Ele cria um ReplicaSet, e o ReplicaSet
+# cria os Pods. Por isso o nome do Pod leva o hash do ReplicaSet:
 #   lab2-node-<hash-do-rs>-<id-aleatório>
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: lab2-node
-  labels:
-    app: lab2-node
-    app.kubernetes.io/part-of: node-lab
-spec:
-  # Duas réplicas: o Service balanceia entre elas; a página mostra os.hostname().
-  replicas: 2
-  selector:
-    matchLabels:
-      app: lab2-node
-  template:
-    metadata:
-      labels:
-        app: lab2-node
-        app.kubernetes.io/part-of: node-lab
-    spec:
-      securityContext:
-        runAsNonRoot: true
-        seccompProfile:
+# Apagar o Pod troca só o sufixo aleatório. Apagar o ReplicaSet faz o
+# Deployment criar outro RS (outro hash) e novos Pods.
+apiVersion: apps/v1 # Deployment pertence ao grupo apps, não ao core v1
+kind: Deployment # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab2-node # vira o prefixo dos ReplicaSets e dos Pods: lab2-node-<hash>-<id>
+  labels: # labels do OBJETO Deployment em si (o Service não seleciona por aqui)
+    app: lab2-node # identifica o lab; útil em oc get deploy,rs,pods -l app=lab2-node
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor (caixa cinza em Workload -> Topology)
+spec: # campos que definem o comportamento do Deployment
+  # Duas réplicas: o Service 02 balanceia entre os dois Pods.
+  # A página "/" devolve os.hostname(), então cada réplica mostra um nome diferente.
+  replicas: 2 # estado desejado; o ReplicaSet cria ou mata Pods até haver exatamente 2
+  selector: # seleciona os Pods gerenciados por este Deployment
+    matchLabels: # tem de ser cópia exata dos labels do template abaixo
+      app: lab2-node # chave/valor arbitrários, desde que iguais no template e no Service
+  template: # modelo do Pod; cada réplica nasce deste bloco
+    metadata: # metadados aplicados a cada Pod criado
+      labels: # labels dos Pods (é isto que o Service procura, não os labels do Deployment)
+        app: lab2-node # selector de lab2-node-svc em 02-service.yaml
+        app.kubernetes.io/part-of: node-lab # agrupamento na Visão do Desenvolvedor; não entra no selector
+    spec: # comportamento dos Pods
+      securityContext: # vale para todos os containers deste Pod
+        runAsNonRoot: true # o Sandbox (SCC restricted-v2) recusa container que rode como root
+        seccompProfile: # perfil de syscall; RuntimeDefault é o exigido pelo SCC restrito
           type: RuntimeDefault
-      containers:
-        - name: node
+      containers: # lista de containers do Pod; aqui só um
+        - name: node # nome do container dentro do Pod
           # Imagem gerada pelo S2I neste projeto (ImageStream lab2-node).
           # Com image-lookup local, "lab2-node:latest" resolve para o registry interno.
+          # Sem o lookup, seria preciso o endereço image-registry.../<projeto>/lab2-node.
           image: lab2-node:latest
-          imagePullPolicy: Always
+          imagePullPolicy: Always # puxa de novo a tag :latest a cada criação de Pod
           ports:
-            - name: http
-              containerPort: 8080
+            - name: http # apelido da porta; Service e Route usam targetPort: http, sem repetir 8080
+              containerPort: 8080 # porta em que o Express escuta (server.js lê process.env.PORT)
               protocol: TCP
-          env:
-            - name: PORT
-              value: "8080"
-          securityContext:
-            runAsNonRoot: true
-            allowPrivilegeEscalation: false
-            capabilities:
+          env: # variáveis só deste container
+            - name: PORT # lida por server.js: Number(process.env.PORT || 8080)
+              value: "8080" # tem de ser a mesma porta de containerPort e de ports[].port do Service
+          securityContext: # restrições deste container, além das do Pod
+            runAsNonRoot: true # repetido no container; o admission do Sandbox confere aqui também
+            allowPrivilegeEscalation: false # o processo não pode ganhar privilégio depois de subir
+            capabilities: # remove todas as capabilities do Linux; a app HTTP não precisa de nenhuma
               drop:
                 - ALL
             seccompProfile:
-              type: RuntimeDefault
+              type: RuntimeDefault # mesmo perfil do Pod; exigido pelo SCC restricted-v2
           resources:
-            requests:
-              cpu: 100m
-              memory: 128Mi
-            limits:
-              cpu: 500m
-              memory: 512Mi
+            requests: # o scheduler só coloca o Pod num nó que tenha isto livre
+              cpu: 100m # 100 milicores (1/10 de CPU) reservados
+              memory: 128Mi # memória garantida
+            limits: # teto do container
+              cpu: 500m # acima disso a CPU é limitada (throttle), o container não é morto
+              memory: 512Mi # estourar o limit de memória mata o container (OOMKilled)
           readinessProbe:
+            # Enquanto este check falha, o Pod fica de fora dos endpoints do Service.
+            # O ClusterIP lab2-node-svc só encaminha tráfego quando o Pod está Ready.
             httpGet:
-              path: /health
-              port: http
-            initialDelaySeconds: 5
-            timeoutSeconds: 2
-            periodSeconds: 10
+              path: /health # rota de server.js que responde 200 "ok"
+              port: http # ports[].name deste container, não o número 8080
+            initialDelaySeconds: 5 # espera 5s após o start antes da primeira tentativa
+            timeoutSeconds: 2 # cada GET pode levar no máximo 2s
+            periodSeconds: 10 # repete o check a cada 10s
           livenessProbe:
+            # Se este check falha, o OCP mata o container e o ReplicaSet sobe outro.
+            # O nome do Pod muda (novo sufixo); o Deployment continua com 2 réplicas.
             httpGet:
-              path: /health
+              path: /health # mesma rota da readiness; aqui a falha reinicia o container
               port: http
-            initialDelaySeconds: 15
+            initialDelaySeconds: 15 # folga maior que a da readiness, para o Node terminar de subir
             timeoutSeconds: 2
-            periodSeconds: 15
+            periodSeconds: 15 # intervalo maior que o da readiness; liveness é o último recurso

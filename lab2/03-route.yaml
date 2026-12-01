@@ -1,19 +1,28 @@
-# Route: expõe lab2-node-svc no router do Sandbox (HTTPS edge).
-# Sem spec.host: o cluster preenche <route>-<projeto>.apps.<cluster>.
-apiVersion: route.openshift.io/v1
-kind: Route
-metadata:
-  name: lab2-node-route
-  labels:
-    app: lab2-node
-    app.kubernetes.io/part-of: node-lab
-spec:
-  to:
-    kind: Service
-    name: lab2-node-svc
+# Route: publica o Service lab2-node-svc (02-service.yaml) no router do Sandbox.
+# O Service só existe dentro do cluster. A Route é o objeto do OpenShift que
+# entrega um hostname HTTPS em *.apps.<cluster>, terminando TLS na borda (edge).
+#
+# Não há spec.host. O router preenche sozinho:
+#   <nome-da-route>-<projeto>.apps.<dominio-do-cluster>
+#   lab2-node-route-<seu-projeto>-dev.apps.<cluster>
+#
+# spec.to.name tem de ser metadata.name do Service (lab2-node-svc).
+# spec.port.targetPort "http" tem de ser ports[].name desse Service,
+# que por sua vez aponta para ports[].name do container no Deployment.
+apiVersion: route.openshift.io/v1 # Route é CRD do OpenShift, não existe no Kubernetes puro
+kind: Route # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab2-node-route # entra no hostname gerado: lab2-node-route-<projeto>.apps.<cluster>
+  labels: # labels do objeto Route
+    app: lab2-node # identifica o lab; útil em oc get route -l app=lab2-node
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor (caixa cinza)
+spec: # campos que definem o comportamento da Route
+  to: # para onde o router envia a requisição que chegou no hostname
+    kind: Service # o destino é um Service, não um Pod
+    name: lab2-node-svc # tem de ser idêntico a metadata.name de 02-service.yaml
   port:
-    targetPort: http
-  tls:
-    termination: edge
-    insecureEdgeTerminationPolicy: Redirect
-  wildcardPolicy: None
+    targetPort: http # ports[].name do Service, não o número 8080; o Service traduz para o container
+  tls: # HTTPS na borda do cluster
+    termination: edge # o router decifra o TLS e fala HTTP com o Service (o Pod não tem certificado)
+    insecureEdgeTerminationPolicy: Redirect # quem chegar em HTTP é redirecionado para HTTPS
+  wildcardPolicy: None # este hostname não aceita subdomínio curinga (*.lab2-node-route...)

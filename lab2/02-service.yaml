@@ -1,18 +1,27 @@
-# Service ClusterIP dos Pods do Deployment lab2-node.
-# A Route (03) cita metadata.name. O selector.app tem de bater com o template do Deployment.
-apiVersion: v1
-kind: Service
-metadata:
-  name: lab2-node-svc
-  labels:
-    app: lab2-node
-    app.kubernetes.io/part-of: node-lab
-spec:
-  type: ClusterIP
-  selector:
-    app: lab2-node
-  ports:
-    - name: http
-      port: 8080
-      targetPort: http
+# Service ClusterIP dos Pods do Deployment lab2-node (01-deployment.yaml).
+# Dá um nome DNS e um IP estável dentro do cluster. Os Pods mudam de IP
+# e de nome (lab2-node-<hash>-<id>); os clientes falam com lab2-node-svc:8080.
+#
+# Quem publica este Service para fora do cluster é a Route em 03-route.yaml:
+# spec.to.name dela tem de ser exatamente metadata.name daqui (lab2-node-svc).
+#
+# O que liga o Service ao Pod é o selector.
+# spec.selector.app tem de ser igual a template.metadata.labels.app
+# do Deployment. O label app.kubernetes.io/part-of NÃO entra no selector:
+# ele só agrupa na Visão do Desenvolvedor (Workload -> Topology).
+apiVersion: v1 # grupo core; Service é definido em v1, como no Lab 1
+kind: Service # Define o tipo de objeto que será criado
+metadata: # metadados do objeto
+  name: lab2-node-svc # vira DNS dentro do namespace; é o spec.to.name da Route (03)
+  labels: # labels do OBJETO Service em si (não confunda com o selector de Pods)
+    app: lab2-node # identifica o lab; útil em oc get svc -l app=lab2-node
+    app.kubernetes.io/part-of: node-lab # auxilia na Visão do Desenvolvedor (caixa cinza)
+spec: # campos que definem o comportamento do Service
+  type: ClusterIP # IP virtual só dentro do cluster; é o padrão quando o type é omitido
+  selector: # procura Pods com estes labels (vêm de template.metadata.labels do Deployment)
+    app: lab2-node # tem de existir no template de 01-deployment.yaml; sem isto, zero endpoints
+  ports: # portas publicadas por este Service
+    - name: http # apelido; a Route usa spec.port.targetPort: http para escolher esta porta
+      port: 8080 # porta em que o Service escuta (clientes de dentro do cluster conectam aqui)
+      targetPort: http # porta nomeada do container (01, ports[].name); encaminha para 8080
       protocol: TCP
