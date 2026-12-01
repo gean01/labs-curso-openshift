@@ -68,12 +68,12 @@ esse é o endereço externo da imagem gerada neste lab.
 
 Ver o endereço INTERNO da imagem no registry:
 ```bash
-oc get istag lab2-node:latest'
+oc get istag lab2-node:latest
 ```
 
 esse é o endereço interno da imagem gerada neste lab.
 
-<mark>**Q1:** Qual o endereço INTERNO da imagem `lab2-node` no registry do cluster (saída do `oc get istag ...`)?</mark>
+<mark>**Q1:** Qual o endereço INTERNO da imagem `lab2-node` no registry do cluster (saída do `oc get istag lab2-node:latest`)?</mark>
 
 Crie Deployment, Service, Route e acompanhe a criação
 
@@ -94,12 +94,11 @@ Repare o nome de um Pod e o nome do ReplicaSet. O segmento do meio do Pod é o h
 
 <mark>**Q2:** Copie o nome de um Pod e o nome do ReplicaSet. Qual trecho do nome do Pod coincide com o ReplicaSet?</mark>
 
-Self-healing — apague um Pod e observe o ReplicaSet recriar:
+Para ver o Self-healing, apague um Pod e observe o ReplicaSet recriar:
 
 ```bash
-POD=$(oc get pods -l app=lab2-node -o jsonpath='{.items[0].metadata.name}')
-echo $POD
-oc delete pod $POD
+oc get pods
+oc delete pod <NOME_DE_UM_POD>
 oc get pods -l app=lab2-node -w
 ```
 
@@ -108,10 +107,9 @@ O hash do ReplicaSet permanece; só o sufixo aleatório do Pod muda.
 Agora apague o ReplicaSet e observe o Deployment recriar o RS e os Pods:
 
 ```bash
-RS=$(oc get rs -l app=lab2-node -o jsonpath='{.items[0].metadata.name}')
-echo $RS
-oc delete rs $RS
-oc get deploy,rs,pods -l app=lab2-node -w
+oc get rs -l app=lab2-node
+oc delete rs <NOME_DO_REPLICASET>
+oc get rs -l app=lab2-node -w
 ```
 
 Enquanto o Deployment existir, apagar Pod ou ReplicaSet não derruba a aplicação de forma permanente: o controller recompõe o estado desejado. Contraste: se a carga fosse só um manifesto `kind: Pod`, `oc delete pod` encerraria a aplicação até você reaplicar o YAML — não há ReplicaSet nem Deployment para recriar.
@@ -124,16 +122,12 @@ Teste interno e pela Route (HTTPS edge):
 
 ```bash
 oc exec deploy/lab2-node -- node -e "require('http').get('http://lab2-node-svc:8080/health', r => { let b=''; r.on('data', c => b += c); r.on('end', () => console.log(r.statusCode, b)); })"
-HOST=$(oc get route lab2-node-route -o jsonpath='{.spec.host}')
-curl -sS https://$HOST/
-curl -sS https://$HOST/health
+oc get route lab2-node-route -o jsonpath='{.spec.host}{"\n"}'
+curl -sS https://HOST_DO_COMANDO_ANTERIOR/
 ```
 
 
-Acesse pelo seu navegador o valor que está em $HOST
-```bash
-echo $HOST
-```
+Acesse pelo seu navegador o host https://HOST_DO_COMANDO_ANTERIOR/
 
 Deve aparecer algo como 
 
