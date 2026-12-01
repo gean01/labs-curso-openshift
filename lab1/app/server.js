@@ -12,7 +12,7 @@ function buildPool() {
   const user = process.env.POSTGRESQL_USER || process.env.PGUSER;
   const password = process.env.POSTGRESQL_PASSWORD || process.env.PGPASSWORD;
   const database = process.env.POSTGRESQL_DATABASE || process.env.PGDATABASE;
-  const host = process.env.PGHOST || process.env.POSTGRESQL_HOST || 'lab-pg-svc-primary';
+  const host = process.env.PGHOST || process.env.POSTGRESQL_HOST || 'lab-pg-svc-cip-primary';
   const portDb = Number(process.env.PGPORT || process.env.POSTGRESQL_PORT || 5432);
 
   if (!user || !password || !database) {
@@ -58,7 +58,7 @@ app.get('/', async (_req, res) => {
     res.json({
       ok: true,
       message: 'Conectado ao PostgreSQL via Service do cluster',
-      host: process.env.PGHOST || 'lab-pg-svc-primary',
+      host: process.env.PGHOST || 'lab-pg-svc-cip-primary',
       database: result.rows[0].database,
       now: result.rows[0].now,
     });

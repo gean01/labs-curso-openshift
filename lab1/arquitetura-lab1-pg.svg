@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="980" viewBox="0 0 1400 980">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#1a1a1a"/>
+    </marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#555555"/>
+    </marker>
+  </defs>
+
+  <rect width="1400" height="980" fill="#fafafa"/>
+
+  <text x="40" y="40" font-family="Helvetica, Arial, sans-serif" font-size="22" font-weight="bold" fill="#111111">Lab1 PostgreSQL - arquitetura</text>
+  <text x="40" y="62" font-family="Helvetica, Arial, sans-serif" font-size="13" fill="#555555">Secret, ConfigMap, Services (DNS), StatefulSets, Pods e PVCs</text>
+
+  <rect x="1180" y="28" width="14" height="14" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="1202" y="40" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">Primary</text>
+  <rect x="1270" y="28" width="14" height="14" fill="#cffafe" stroke="#0e7490" stroke-width="1.5"/>
+  <text x="1292" y="40" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">Replica</text>
+
+  <rect x="280" y="88" width="240" height="64" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+  <text x="400" y="114" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">lab-pg-secret</text>
+  <text x="400" y="134" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">Secret - credenciais</text>
+
+  <rect x="880" y="88" width="240" height="64" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+  <text x="1000" y="114" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">lab-pg-configmap</text>
+  <text x="1000" y="134" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">ConfigMap - tuning</text>
+
+  <path d="M400 152 V175 H350" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+  <path d="M400 152 V175 H1050" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+  <path d="M1000 152 V175 H350" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+  <path d="M1000 152 V175 H1050" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+  <text x="700" y="170" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">envFrom - variaveis de ambiente nos Pods</text>
+
+  <!-- PRIMARY -->
+  <rect x="40" y="190" width="640" height="720" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="360" y="222" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#111111">Primary - role=primary</text>
+  <text x="60" y="252" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">Services - selector app=lab-pg, role=primary</text>
+
+  <rect x="60" y="268" width="290" height="100" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+  <text x="205" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111111">lab-pg-svc-cip-primary</text>
+  <text x="205" y="314" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">ClusterIP - clientes / escrita</text>
+  <text x="205" y="336" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">DNS: lab-pg-svc-cip-primary</text>
+  <text x="205" y="352" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">port 5432 - targetPort 5432</text>
+
+  <rect x="370" y="268" width="290" height="100" rx="6" fill="#ffffff" stroke="#555555" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="515" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111111">lab-pg-svc-headless-primary</text>
+  <text x="515" y="314" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">Headless - clusterIP: None</text>
+  <text x="515" y="336" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">serviceName do StatefulSet</text>
+  <text x="515" y="352" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">DNS Pod: pod.headless</text>
+
+  <path d="M205 368 V400" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M515 368 V400" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+  <text x="220" y="392" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">selector</text>
+
+  <rect x="60" y="404" width="600" height="72" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
+  <text x="360" y="432" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">lab-pg-ss-primary</text>
+  <text x="360" y="454" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">StatefulSet - run-postgresql-master - envFrom: secret + configmap</text>
+
+  <path d="M360 476 V504" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="60" y="508" width="600" height="120" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
+  <text x="360" y="536" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">lab-pg-ss-primary-0</text>
+  <text x="360" y="556" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">Pod - containerPort 5432 - name: pgnostatefulset</text>
+  <text x="360" y="580" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="11" fill="#333333">DNS estavel (headless):</text>
+  <text x="360" y="600" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="11" fill="#111111">lab-pg-ss-primary-0.lab-pg-svc-headless-primary</text>
+
+  <path d="M360 628 V656" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+
+  <rect x="140" y="660" width="440" height="72" rx="6" fill="#ffffff" stroke="#555555" stroke-width="1.5"/>
+  <text x="360" y="688" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111111">pgdata-lab-pg-ss-primary-0</text>
+  <text x="360" y="710" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">PVC - 1Gi - ReadWriteOnce - mount /var/lib/pgsql/data</text>
+
+  <text x="360" y="770" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">volumeClaimTemplates - PVC dedicado; sobrevive a recriacao do Pod</text>
+
+  <!-- REPLICA -->
+  <rect x="720" y="190" width="640" height="720" rx="10" fill="#ecfeff" stroke="#0e7490" stroke-width="2"/>
+  <text x="1040" y="222" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="15" font-weight="bold" fill="#111111">Replica - role=replica</text>
+  <text x="740" y="252" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">Services - selector app=lab-pg, role=replica</text>
+
+  <rect x="740" y="268" width="290" height="100" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+  <text x="885" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111111">lab-pg-svc-cip-replica</text>
+  <text x="885" y="314" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">ClusterIP - leitura</text>
+  <text x="885" y="336" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">DNS: lab-pg-svc-cip-replica</text>
+  <text x="885" y="352" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">port 5432 - targetPort 5432</text>
+
+  <rect x="1050" y="268" width="290" height="100" rx="6" fill="#ffffff" stroke="#555555" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="1195" y="294" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111111">lab-pg-svc-headless-replica</text>
+  <text x="1195" y="314" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">Headless - clusterIP: None</text>
+  <text x="1195" y="336" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">serviceName do StatefulSet</text>
+  <text x="1195" y="352" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">DNS Pod: pod.headless</text>
+
+  <path d="M885 368 V400" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M1195 368 V400" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+  <text x="900" y="392" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">selector</text>
+
+  <rect x="740" y="404" width="600" height="72" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
+  <text x="1040" y="432" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">lab-pg-ss-replica</text>
+  <text x="1040" y="454" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">StatefulSet - run-postgresql-slave - envFrom: secret + configmap</text>
+
+  <path d="M1040 476 V504" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="740" y="508" width="600" height="120" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
+  <text x="1040" y="536" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">lab-pg-ss-replica-0</text>
+  <text x="1040" y="556" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">Pod - containerPort 5432 - POSTGRESQL_MASTER_IP=lab-pg-svc-cip-primary</text>
+  <text x="1040" y="580" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="11" fill="#333333">DNS estavel (headless):</text>
+  <text x="1040" y="600" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="11" fill="#111111">lab-pg-ss-replica-0.lab-pg-svc-headless-replica</text>
+
+  <path d="M1040 628 V656" fill="none" stroke="#555555" stroke-width="1.25" marker-end="url(#arrow-muted)"/>
+
+  <rect x="820" y="660" width="440" height="72" rx="6" fill="#ffffff" stroke="#555555" stroke-width="1.5"/>
+  <text x="1040" y="688" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="13" font-weight="bold" fill="#111111">pgdata-lab-pg-ss-replica-0</text>
+  <text x="1040" y="710" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#555555">PVC - 1Gi - ReadWriteOnce - mount /var/lib/pgsql/data</text>
+
+  <text x="1040" y="770" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#555555">Guia: /dev/tcp/lab-pg-ss-replica-0.lab-pg-svc-headless-replica/5432</text>
+
+  <!-- streaming -->
+  <path d="M740 560 H700 V318 H350" fill="none" stroke="#111111" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="520" y="528" width="200" height="44" rx="4" fill="#ffffff" stroke="#111111" stroke-width="1"/>
+  <text x="620" y="548" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#111111">streaming</text>
+  <text x="620" y="564" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="10" fill="#333333">MASTER_IP -&gt; svc-primary</text>
+</svg>
