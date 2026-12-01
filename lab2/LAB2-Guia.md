@@ -133,7 +133,7 @@ Deve aparecer algo como
 
 ```bash
 lab2 node
-Aplicação do Lab 2 (S2I / Deployment / StatefulSet)
+Aplicação do Lab 2
 
 pod lab2-node-8888d59bd-ghpmb
 ```

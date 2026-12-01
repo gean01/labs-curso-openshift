@@ -17,7 +17,7 @@ app.get('/', (_req, res) => {
     .type('html')
     .send(
       '<h1>lab2 node</h1>' +
-        '<p>Aplicação do Lab 2 (S2I / Deployment / StatefulSet)</p>' +
+        '<p>Aplicação do Lab 2</p>' +
         '<p>pod <code>' +
         host +
         '</code></p>'
