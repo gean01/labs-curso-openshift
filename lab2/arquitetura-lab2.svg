@@ -81,8 +81,9 @@
   <path d="M356 560 V668" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
   <text x="368" y="640" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">image lab2-node:latest</text>
 
-  <path d="M1032 528 V668" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="1044" y="620" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">selector</text>
+  <path d="M1032 528 V632 H1300 V716 H1240" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M1300 716 V816 H1240" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="1048" y="604" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">selector</text>
 
   <rect x="76" y="672" width="560" height="80" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
   <text x="356" y="702" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">Deployment lab2-node</text>
@@ -95,17 +96,18 @@
   <text x="356" y="812" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">ReplicaSet lab2-node-&lt;hash&gt;</text>
   <text x="356" y="834" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">criado pelo Deployment — cria os Pods</text>
 
-  <path d="M636 820 H708" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
-  <text x="648" y="812" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">cria</text>
+  <path d="M636 820 H672 V716 H700" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M672 820 H700" fill="none" stroke="#111111" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="666" y="706" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="11" font-weight="bold" fill="#333333">cria</text>
 
-  <rect x="716" y="672" width="608" height="88" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
-  <text x="1020" y="700" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">Pod lab2-node-&lt;hash&gt;-&lt;id&gt;</text>
-  <text x="1020" y="722" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">containerPort 8080 — name http — réplica 1 de 2</text>
-  <text x="1020" y="742" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="11" fill="#333333">readiness e liveness: GET /health</text>
+  <rect x="700" y="672" width="540" height="88" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
+  <text x="970" y="700" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">Pod lab2-node-&lt;hash&gt;-&lt;id&gt;</text>
+  <text x="970" y="722" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">containerPort 8080 — name http — réplica 1 de 2</text>
+  <text x="970" y="742" text-anchor="middle" font-family="Menlo, Courier, monospace" font-size="11" fill="#333333">readiness e liveness: GET /health</text>
 
-  <rect x="716" y="776" width="608" height="80" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
-  <text x="1020" y="806" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">Pod lab2-node-&lt;hash&gt;-&lt;id&gt;</text>
-  <text x="1020" y="830" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">mesmo hash do ReplicaSet — outro sufixo — réplica 2 de 2</text>
+  <rect x="700" y="776" width="540" height="80" rx="6" fill="#ffffff" stroke="#111111" stroke-width="1.75"/>
+  <text x="970" y="806" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="bold" fill="#111111">Pod lab2-node-&lt;hash&gt;-&lt;id&gt;</text>
+  <text x="970" y="830" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">mesmo hash do ReplicaSet — outro sufixo — réplica 2 de 2</text>
 
   <text x="700" y="900" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#333333">Apagar o Pod: o ReplicaSet recria (o hash permanece). Apagar o ReplicaSet: o Deployment recria outro RS (novo hash) e os Pods.</text>
   <text x="700" y="924" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12" fill="#555555">O Service equilibra o tráfego entre os Pods Ready. A Route não fala com o Pod: ela aponta para o Service.</text>

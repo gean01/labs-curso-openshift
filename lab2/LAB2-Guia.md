@@ -52,41 +52,32 @@ Saída esperada: `Using project "<LOGIN>-dev" on server "https://api.<dominio>.o
 
 Anote o nome do seu projeto padrão (em geral `<usuario>-dev`). Nos comandos abaixo, use esse nome quando aparecer `<seu-projeto>-dev`.
 
-## Limpeza do Lab 1 (início)
-
-Libere quota antes de começar. `oc delete all --all` não remove StatefulSet, PVC, Secret nem ConfigMap — por isso a sequência abaixo é mais completa. Os dados do PostgreSQL do Lab 1 serão apagados.
-
-```bash
-oc project <seu-projeto>-dev
-oc delete all --all
-oc delete statefulset,svc,secret,configmap,pvc,route -l app=lab-pg --ignore-not-found
-oc delete all -l app=lab-app --ignore-not-found
-oc delete route,svc,deploy,bc,is lab-app --ignore-not-found
-oc delete pvc -l app=lab-pg --ignore-not-found
-```
 
 ## Parte 1 — S2I, Deployment, ReplicaSet, Service e Route (~40 min)
 
-A aplicação está em `lab2/app` (Express simples, sem banco). O arquivo `00-build.yaml` declara o ImageStream `lab2-node` e o BuildConfig que faz o S2I. O cluster clona o repositório público (`contextDir: lab2/app`) e grava a imagem em `lab2-node:latest`. O `lookupPolicy.local: true` desse ImageStream faz o nome curto `lab2-node:latest` resolver no Deployment. Em seguida o Deployment referencia `lab2-node:latest`.
+A aplicação está em `lab2/app` (Node simples, sem banco). O arquivo `00-build.yaml` declara o ImageStream `lab2-node` e o BuildConfig que faz o S2I (Source To Image). O cluster clona o repositório público (`contextDir: lab2/app`) e grava a imagem `lab2-node:latest`.  O Deployment (01-deployment) referencia esta imagem `lab2-node:latest`.
 
-Os comandos assumem que o terminal está em `labs-curso-openshift/lab2`:
-
+Criar o BuildConfig e ImageStream
 ```bash
 oc apply -f 00-build.yaml
+```
+
+Ver logs do build
+```bash
 oc logs -f bc/lab2-node
 ```
 
+
 (Interrompa o log com Ctrl+C quando o build terminar com sucesso.)
 
-Inspecione o endereço no registry interno:
-
+Ver o endereço no registry interno:
 ```bash
 oc get is lab2-node
 oc describe is lab2-node
 oc get istag lab2-node:latest -o jsonpath='{.image.dockerImageReference}{"\n"}'
 ```
 
-O valor impresso costuma começar com `image-registry.openshift-image-registry.svc:5000/<projeto>/lab2-node@sha256:...` — esse é o endereço interno da imagem gerada neste lab.
+O valor começa com `image-registry.openshift-image-registry.svc:5000/<projeto>/lab2-node@sha256:...` — esse é o endereço interno da imagem gerada neste lab.
 
 <mark>**Q1 (fácil):** Qual o endereço da imagem `lab2-node` no registry interno do cluster (cole a saída do `oc get istag`)?</mark>
 
@@ -99,7 +90,7 @@ oc apply -f 03-route.yaml
 oc get pods -l app=lab2-node -w
 ```
 
-(Interrompa o watch com Ctrl+C quando os dois Pods estiverem Running/Ready.)
+(Interrompa o comando watch com Ctrl+C quando os dois Pods estiverem Running/Ready.)
 
 Compare Deployment, ReplicaSet e Pods. O nome do Pod segue o padrão `<deployment>-<hash-do-rs>-<id-aleatório>`:
 
@@ -133,9 +124,9 @@ oc get deploy,rs,pods -l app=lab2-node -w
 
 Enquanto o Deployment existir, apagar Pod ou ReplicaSet não derruba a aplicação de forma permanente: o controller recompõe o estado desejado. Contraste: se a carga fosse só um manifesto `kind: Pod`, `oc delete pod` encerraria a aplicação até você reaplicar o YAML — não há ReplicaSet nem Deployment para recriar.
 
-<mark>**Q3 (média):** Quem recria o Pod quando você o apaga? Quem recria o ReplicaSet quando você o apaga?</mark>
+<mark>**Q3:** Quem recria o Pod quando você o apaga? Quem recria o ReplicaSet quando você o apaga?</mark>
 
-<mark>**Q4 (fácil):** Por que um Deployment (e não um Pod solto) é adequado para manter a aplicação no ar após falhas?</mark>
+<mark>**Q4:** Por que um Deployment (e não um Pod solto) é melhor para manter a aplicação no ar após falhas?</mark>
 
 Teste interno e pela Route (HTTPS edge):
 
@@ -146,25 +137,8 @@ curl -sS https://$HOST/
 curl -sS https://$HOST/health
 ```
 
-<mark>**Q5 (fácil):** Qual a diferença de papel entre o Service `lab2-node-svc` e a Route `lab2-node-route`?</mark>
 
-## Opcional — segunda aplicação a partir de outro Git
-
-Fora do relatório e fora do diagrama da arquitetura. O arquivo `04-deployment-git.yaml` sobe outra aplicação (`lab-node-git`), com código de https://github.com/gean01/hello-world-nodejs.git. O selector é `app=lab-node-git`: o Service `lab2-node-svc` não recebe esses Pods.
-
-```bash
-oc apply -f 04-deployment-git.yaml
-oc logs -f bc/lab-node-git
-oc get route lab-node-git-route
-```
-
-Para remover só essa aplicação extra:
-
-```bash
-oc delete all -l app=lab-node-git --ignore-not-found
-oc delete route,bc,is -l app=lab-node-git --ignore-not-found
-```
-
+x
 ## Encerramento e limpeza (opcional)
 
 ```bash
@@ -182,5 +156,5 @@ Inclua Q1 a Q5 (amarelo), com trechos de saída dos comandos quando fizer sentid
 - `lab2/app/` — código Node.js (S2I)
 - `00-build.yaml` — ImageStream e BuildConfig `lab2-node`
 - `01-deployment.yaml` / `02-service.yaml` / `03-route.yaml` — Deployment, Service e Route `lab2-node`
-- `arquitetura-lab2.svg` — diagrama do roteiro oficial
+- `arquitetura-lab2.svg` / `arquitetura-lab2.png` — diagrama do roteiro oficial
 - `04-deployment-git.yaml` — opcional, fora do roteiro oficial
