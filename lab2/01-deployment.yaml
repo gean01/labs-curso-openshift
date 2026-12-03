@@ -31,7 +31,7 @@ metadata: # metadados do objeto
 spec: # campos que definem o comportamento do Deployment
   # Duas réplicas: o Service 02 balanceia entre os dois Pods.
   # A página "/" devolve os.hostname(), então cada réplica mostra um nome diferente.
-  replicas: 3 # estado desejado; o ReplicaSet cria ou mata Pods até haver exatamente 2
+  replicas: 2 # estado desejado; o ReplicaSet cria ou mata Pods até haver exatamente 2
   selector: # seleciona os Pods gerenciados por este Deployment
     matchLabels: # tem de ser cópia exata dos labels do template abaixo
       app: lab2-node # chave/valor arbitrários, desde que iguais no template e no Service
