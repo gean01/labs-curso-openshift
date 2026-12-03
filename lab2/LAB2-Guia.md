@@ -125,7 +125,7 @@ oc exec deploy/lab2-node -- node -e "require('http').get('http://lab2-node-svc:8
 
 oc get route lab2-node-route -o jsonpath='{.spec.host}{"\n"}'
 
-curl -sS https://HOST_DO_COMANDO_ANTERIOR/
+abra no navegador o endereço https://ENDERECO_DO_COMANDO_ANTERIOR/
 ```
 
 
